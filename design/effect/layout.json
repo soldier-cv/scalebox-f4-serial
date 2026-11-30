@@ -1,0 +1,184 @@
+{
+  "meta": {
+    "project": "ScaleBox 传感器版 - 独立 PCB (F4 机械原样)",
+    "revision": "sensor-final",
+    "date": "2026-11-29",
+    "units": "mm",
+    "base": "F4 传感器版：板框 82×84 R3 + 4×Ø3.2；天线四层禁空、L2 完整 GND；外壳 5 孔；现场端子专用 5P@(60,60)、USB 6P@(60,30)。机械与孔位见 docs/00-方案总纲.md §1。",
+    "note": "板上 HX711 + LP2985(3V3_A) + ESP32-S3 + eFuse + buck（L1=C2997616）；J4 为面板灯 1×5 排针，R10/R11/R12 为 eFuse 配置。M12-5 的 5 芯 E+/E−/S+/S−/屏蔽一芯一位接到专用 5P 端子；Type-C 6P 只 5V 受电+USB CDC。H1 M12 Ø12.2、H2 Type-C Ø16.2、H3/H4 灯 Ø8、H5 透气阀。"
+  },
+  "box": {
+    "size": [91.117, 151.397, 55.2],
+    "bodyTopZ": 41.3,
+    "mainBodyY": [18.2, 133.2],
+    "floorZ": 3.65,
+    "wallMinusX": { "outerX": 0.32, "innerX": 3.68, "thickness": 3.36 },
+    "wallPlusX": { "outerX": 90.82, "innerX": 87.44, "thickness": 3.36 },
+    "lid": { "x": [0.56, 90.56], "y": [18.2, 133.2], "z": [40.0, 55.2] },
+    "ears": {
+      "y": [8.7, 142.7],
+      "z": [2.8, 6.4],
+      "size": [91.117, 18.2, 3.6],
+      "holes": [19.8, 71.3],
+      "holeDia": 5.68
+    }
+  },
+  "board": {
+    "size": [82.0, 84.0, 1.6],
+    "x": [4.56, 86.56],
+    "y": [33.7, 117.7],
+    "z": [7.15, 8.75],
+    "mountHoles": [
+      [11.81, 37.7],
+      [79.31, 37.7],
+      [11.81, 113.7],
+      [79.31, 113.7]
+    ],
+    "mountHoleDia": 3.2,
+    "antenna": { "pos": [30.56, 39.7], "dir": "-Y", "keepoutMm": 10 }
+  },
+  "openings": [
+    {
+      "id": "H1",
+      "name": "M12-5 A码现场口（固定装 5 芯传感器线）",
+      "face": "+X",
+      "y": 100.0,
+      "z": 22.0,
+      "holeDia": 12.2,
+      "flangeDia": 17.0,
+      "kind": "m12",
+      "color": "#2f855a"
+    },
+    {
+      "id": "H2",
+      "name": "防水 Type-C 6P（带盖）",
+      "face": "+X",
+      "y": 64.0,
+      "z": 22.0,
+      "holeDia": 16.2,
+      "flangeDia": 18.0,
+      "kind": "usb",
+      "color": "#3182ce"
+    },
+    {
+      "id": "H3",
+      "name": "灯1：绿/红双色（PWR）· 5mm 面板插焊 LED",
+      "face": "-X",
+      "y": 52.0,
+      "z": 22.0,
+      "holeDia": 8.0,
+      "flangeDia": 9.5,
+      "kind": "led_green",
+      "color": "#38a169"
+    },
+    {
+      "id": "H4",
+      "name": "灯2：琥珀（LINK）· 5mm 面板插焊 LED",
+      "face": "-X",
+      "y": 98.0,
+      "z": 22.0,
+      "holeDia": 8.0,
+      "flangeDia": 9.5,
+      "kind": "led_amber",
+      "color": "#dd6b20"
+    },
+    {
+      "id": "H5",
+      "name": "M12 防水透气阀（防凝露）",
+      "face": "+Y",
+      "x": 45.5,
+      "z": 25.0,
+      "holeDia": 12.2,
+      "flangeDia": 14.0,
+      "kind": "vent",
+      "color": "#718096"
+    }
+  ],
+  "connector": {
+    "type": "M12-5 A 码",
+    "pins": 5,
+    "holeDia": 12.2,
+    "ip": "IP67",
+    "cable": "5 芯传感器线 E+/E−/S+/S−/屏蔽",
+    "why": "工业传感器标准，O 圈+锁紧螺母，5 芯带屏蔽线材现货多；与 RS 版共用同一 Ø12.2 孔"
+  },
+  "terminals": [
+    {
+      "id": "T_SENSOR",
+      "name": "传感器端子 5P · 竖排螺丝端子（专用，5 芯一芯一位）",
+      "boardPos": [60.0, 60.0],
+      "pins": 5,
+      "pitch": 3.5,
+      "entry": "+X",
+      "holeId": "H1",
+      "lcsc": "C3646874 (DB125-3.5-5P-GN-S)"
+    },
+    {
+      "id": "T_USBC",
+      "name": "USB-C 6P · 竖排螺丝端子（+X 同列）",
+      "boardPos": [60.0, 30.0],
+      "pins": 6,
+      "pitch": 3.5,
+      "entry": "+X",
+      "holeId": "H2"
+    }
+  ],
+  "components": [
+    { "id": "U5", "name": "ESP32-S3-MINI-1", "boardPos": [34, 6], "size": [25.5, 18, 3.0] },
+    { "id": "U1", "name": "HX711", "boardPos": [47, 22], "size": [10, 4, 1.75], "variant": "sensor" },
+    { "id": "U9", "name": "LP2985-3.3 (3V3_A)", "boardPos": [49, 17], "size": [3, 3, 1.2], "variant": "sensor" },
+    { "id": "U7", "name": "SGM2521 eFuse", "boardPos": [44, 52], "size": [5, 4, 1.6] },
+    { "id": "U8", "name": "TPS563201 buck", "boardPos": [40, 58], "size": [3, 3, 1.4] },
+    { "id": "D1", "name": "TVS VBUS", "boardPos": [44, 72], "size": [2.6, 1.6, 0.9] },
+    { "id": "R3", "name": "USB D+ 22Ω", "boardPos": [47, 30], "size": [1.6, 0.8, 0.6] },
+    { "id": "R4", "name": "USB D− 22Ω", "boardPos": [47, 32], "size": [1.6, 0.8, 0.6] },
+    { "id": "SW1", "name": "RESET", "boardPos": [30, 30], "size": [3, 3, 1.6] },
+    { "id": "SW2", "name": "BOOT", "boardPos": [34, 30], "size": [3, 3, 1.6] }
+  ],
+  "mode": {
+    "id": "sensor",
+    "label": "传感器版",
+    "desc": "传感器板独立 PCB：贴 HX711 + LP2985(3V3_A)，不贴 MAX3232/SP3485。M12-5 固定插 5 芯传感器线（E+/E−/S+/S−/屏蔽），一芯一位接专用 5P 端子。",
+    "cableColor": "#2f855a",
+    "cableName": "5 芯传感器线",
+    "pinList": ["E+", "E−", "S+", "S−", "屏蔽"]
+  },
+  "wireGroups": [
+    {
+      "id": "W_USB",
+      "name": "USB 6 芯 → T_USBC",
+      "hole": [90.82, 64.0, 22.0],
+      "terminalId": "T_USBC",
+      "entry": "+X",
+      "colors": ["#e53e3e", "#1a202c", "#48bb78", "#ecc94b", "#ed8936", "#4299e1"]
+    },
+    {
+      "id": "W_SENSOR",
+      "name": "传感器 5 芯 → T_SENSOR（一芯一位）",
+      "hole": [90.82, 100.0, 22.0],
+      "terminalId": "T_SENSOR",
+      "entry": "+X",
+      "colors": ["#e53e3e", "#1a202c", "#38a169", "#f7fafc", "#a0aec0"]
+    }
+  ],
+  "waterproof": {
+    "target": "约 IP67（非更高）",
+    "measures": [
+      "M12-5 插座 O 圈 + 六角螺母压紧；未插时上防尘盖",
+      "Type-C 用带盖防水型",
+      "+Y 保留 M12 防水透气阀，避免温度循环凝露",
+      "孔位避开机壳实心角块（Y33…118 为可开孔带）",
+      "后续板级三防漆：连接器焊点与天线区遮蔽"
+    ]
+  },
+  "checks": {
+    "holeCount": 5,
+    "holeList": "H1 M12-5 Ø12.2 @+X Y100 Z22 / H2 TypeC Ø16.2 @+X Y64 Z22 / H3 LED Ø8 @-X Y52 Z22 / H4 LED Ø8 @-X Y98 Z22 / H5 vent Ø12.2 @+Y X45.5 Z25",
+    "boardUnchanged": true,
+    "enclosureUnchanged": true,
+    "sensorTerminalIsDedicated5P": true,
+    "wires5to5P": "5 芯 E+/E−/S+/S−/屏蔽 一芯一位 → 5P 端子 1–5，无针脚重合",
+    "shellHoleCommon": "传感器版与 RS 版共用同一 Ø12.2 孔，只装 M12-5 或 M12-8 插座；不多开孔",
+    "verdict": "两版分板；传感器版用专用 5P 端子、H1 固定 M12-5；板框/柱孔/天线禁空/5孔/器件位置全部不变"
+  }
+}
