@@ -11,16 +11,17 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-WEB = os.path.join(ROOT, "..", "..", "design", "web")
-THREE = os.path.join(WEB, "vendor", "three.module.js")
-GEOUTIL = os.path.join(WEB, "utils", "BufferGeometryUtils.js")
-GLTF = os.path.join(WEB, "vendor", "GLTFLoader.js")
-ORBIT = os.path.join(WEB, "vendor", "OrbitControls.js")
+# 第三方库随本仓库自带，不依赖 sibling 仓库的 design/web
+VENDOR = os.path.join(ROOT, "vendor")
+THREE = os.path.join(VENDOR, "three.module.js")
+GEOUTIL = os.path.join(VENDOR, "BufferGeometryUtils.js")
+GLTF = os.path.join(VENDOR, "GLTFLoader.js")
+ORBIT = os.path.join(VENDOR, "OrbitControls.js")
 APP = os.path.join(ROOT, "src", "app.js")
 SHELL = os.path.join(ROOT, "src", "shell.html")
 LAYOUT = os.path.join(ROOT, "layout.json")
 GLB = os.path.join(ROOT, "scene.glb")
-OUT = os.path.join(ROOT, "ScaleBox-传感器版-效果图.html")
+OUT = os.path.join(ROOT, "ScaleBox-F4串口版-盒子开孔效果图.html")
 
 
 def read(p):

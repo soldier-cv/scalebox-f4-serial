@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ScaleBox 传感器版 · 交互效果图</title>
+<title>ScaleBox 串口版 · 盒子开孔效果图</title>
 <style>
-  :root{ --bg:#e8ecf1; --panel:rgba(255,255,255,.92); --line:#cdd6e0; --txt:#16233a; --dim:#5a6c85; --a:#2b6cb0; --b:#dd6b20; --ok:#2f855a; }
+  :root{ --bg:#e8ecf1; --panel:rgba(255,255,255,.92); --line:#cdd6e0; --txt:#16233a; --dim:#5a6c85; --a:#2b6cb0; --ok:#2f855a; }
   *{box-sizing:border-box; margin:0; padding:0}
   html,body{height:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; overflow:hidden}
   #app{position:fixed; inset:0}
@@ -13,14 +13,15 @@
   #top{position:absolute; top:0; left:0; right:0; padding:14px 18px; display:flex; gap:14px; align-items:flex-start;
        background:linear-gradient(180deg,rgba(232,236,241,.96),rgba(232,236,241,0)); pointer-events:none; z-index:10; flex-wrap:wrap}
   #title{font-size:16px; font-weight:650; letter-spacing:.3px}
-  #sub{font-size:11px; color:var(--dim); margin-top:3px; max-width:560px; line-height:1.5}
-  #tools{position:absolute; left:18px; top:50%; transform:translateY(-38%); display:flex; flex-direction:column; gap:7px; z-index:10}
+  #sub{font-size:11px; color:var(--dim); margin-top:3px; max-width:620px; line-height:1.5}
+  #tools{position:absolute; left:18px; top:46%; transform:translateY(-40%); display:flex; flex-direction:column; gap:7px; z-index:10}
   .btn{pointer-events:auto; background:var(--panel); border:1px solid var(--line); color:var(--txt); border-radius:9px;
-       padding:9px 12px; font-size:12px; cursor:pointer; text-align:left; min-width:132px; transition:.15s}
+       padding:9px 12px; font-size:12px; cursor:pointer; text-align:left; min-width:158px; transition:.15s}
   .btn:hover{border-color:#4a5666}
-  .btn.on{border-color:var(--ok); color:var(--ok)}
+  .btn.on{border-color:var(--ok); color:var(--ok); box-shadow:inset 3px 0 0 var(--ok)}
   .btn .k{display:inline-block; width:16px; color:var(--dim)}
-  #legend{position:absolute; right:18px; top:84px; width:252px; max-height:calc(100% - 300px); overflow-y:auto;
+  .sep{height:7px}
+  #legend{position:absolute; right:18px; top:84px; width:268px; max-height:calc(100% - 330px); overflow-y:auto;
           background:var(--panel); border:1px solid var(--line);
           border-radius:12px; padding:14px; z-index:10; backdrop-filter:blur(8px)}
   #legend h3{font-size:12px; color:var(--dim); font-weight:600; margin-bottom:9px; letter-spacing:.5px}
@@ -29,9 +30,10 @@
   .dot{flex:none; width:9px; height:9px; border-radius:50%; margin-top:4px}
   .hole b{font-weight:650}
   .hole span{color:var(--dim)}
-  #modeBox{position:absolute; right:18px; bottom:18px; width:252px; background:var(--panel); border:1px solid var(--line);
+  #modeBox{position:absolute; right:18px; bottom:18px; width:268px; background:var(--panel); border:1px solid var(--line);
            border-radius:12px; padding:13px 14px; z-index:10; font-size:11.5px; line-height:1.6}
   #modeBox h3{font-size:12px; color:var(--dim); margin-bottom:7px}
+  #modeBox b{display:inline-block; width:42px; color:var(--dim); font-weight:600}
   #modeBox .muted{color:var(--dim)}
   #labels{position:absolute; inset:0; pointer-events:none; z-index:8; overflow:hidden}
   .lab{position:absolute; transform:translate(-50%,-50%); background:rgba(255,255,255,.92); border:1px solid #cbd5e0;
@@ -51,12 +53,16 @@
 <div id="labels"></div>
 <div id="top">
   <div>
-    <div id="title">ScaleBox 传感器版 · 交互效果图</div>
-    <div id="sub">传感器板独立 PCB：贴 HX711 + LP2985 · M12-5 固定插 5 芯传感器线，一芯一位接专用 5P 端子 · 板框/4 柱孔/天线禁空/5 孔全部不变</div>
+    <div id="title">ScaleBox 串口版 · 盒子开孔效果图</div>
+    <div id="sub">一块 PCB、一个 M12 开孔、三套互斥贴装：A 模拟传感器（M12-5）· B RS232（M12-4）· C RS485（M12-4）。只换面板座针数与尾部线束，不另开孔；板框 / 4 柱孔 / 天线禁空 / 5 孔机械全部不变。</div>
   </div>
 </div>
 
 <div id="tools">
+  <button class="btn on" id="btnMode_A" onclick="setMode('A')"><span class="k">◉</span>A 模拟传感器 · M12-5</button>
+  <button class="btn" id="btnMode_B" onclick="setMode('B')"><span class="k">◎</span>B RS232 · M12-4</button>
+  <button class="btn" id="btnMode_C" onclick="setMode('C')"><span class="k">◎</span>C RS485 · M12-4</button>
+  <div class="sep"></div>
   <button class="btn" onclick="setView('iso')"><span class="k">◈</span>等轴测</button>
   <button class="btn" onclick="setView('led')"><span class="k">◧</span>灯面 −X</button>
   <button class="btn" onclick="setView('field')"><span class="k">◨</span>接线面 +X（两口同列）</button>
@@ -70,16 +76,16 @@
 </div>
 
 <div id="legend">
-  <h3>孔位说明（5 孔 · H1 固定 M12-5）</h3>
+  <h3>孔位说明（5 孔 · H1 一个孔三版本共用）</h3>
   <div id="holeList"></div>
 </div>
 
 <div id="modeBox">
-  <h3 id="modeTitle">当前版本：传感器版</h3>
+  <h3 id="modeTitle">当前贴装</h3>
   <div id="modeBody" class="muted"></div>
 </div>
 
-<div id="hint">拖拽旋转 · 滚轮缩放 · 右键平移 · 布线近景看 5 芯线如何一芯一位进 5P 端子</div>
+<div id="hint">切 A/B/C 看同一 M12 孔的三种接法 · 拖拽旋转 · 滚轮缩放 · 右键平移 · 布线近景看线束如何进共用 5P 端子</div>
 <div id="load">正在载入 Blender 模型…</div>
 
 <script>window.__LAYOUT__=__LAYOUT_JSON__;window.__GLB__="__GLB_BASE64__";</script>

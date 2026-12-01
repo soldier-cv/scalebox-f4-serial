@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""传感器版 Blender source of truth: F4 geometry + sensor board -> GLB for Three.js.
+"""串口版 Blender source of truth: F4 geometry + one shared PCB -> GLB for Three.js.
 
-Reuses F4's measured shell/lid/board STLs and its proven parametric connector
-code (M12-5, Type-C, panel LEDs, vent, 5P screw terminal, fan-out wires).
-Single board version: sensor-only, no mode switching and no battery objects.
+一块 PCB / 一个 M12 开孔 / 三套互斥贴装：A 模拟传感器（M12-5）、B RS232（M12-4）、
+C RS485（M12-4）。几何按 layout.json 生成，模式专属对象统一前缀 M_<id>_，
+供页面按前缀切换可见性。器件坐标读 live PCB 实测中心，不再用示意位置。
 
   blender --background --python design/effect/scripts/build_scene.py
 """
@@ -15,13 +15,11 @@ import os
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))   # F4/
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))   # F4-serial/
 RENDER = os.path.join(ROOT, "design", "render")
 OUT = os.path.join(ROOT, "design", "effect")
 os.makedirs(OUT, exist_ok=True)
 
-# Single source of truth: layout.json. Blender geometry below reads openings and
-# terminal positions from it so the scene can never drift from the web page.
 with open(os.path.join(OUT, "layout.json"), encoding="utf-8") as f:
     L = json.load(f)
 
@@ -33,7 +31,11 @@ def opening(i):
 def terminal(i):
     return next(t for t in L["terminals"] if t["id"] == i)
 
-# F4 board origin (box coords)
+
+def mode(i):
+    return next(m for m in L["modes"] if m["id"] == i)
+
+
 BX0, BY0, BZ0, BT = 4.56, 33.70, 7.15, 1.6
 BTOP = BZ0 + BT
 XOP, XIP = 90.82, 87.44
@@ -71,23 +73,26 @@ def mat(n, rgb, rough=0.5, metal=0.0, alpha=1.0, emit=None, es=2.0):
     return m
 
 
+def rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[j:j + 2], 16) / 255 for j in (0, 2, 4))
+
+
 M = dict(
-    shell=mat("Shell_ABS", (0.58, 0.62, 0.66), 0.55),   # 中性灰实体外壳
+    shell=mat("Shell_ABS", (0.58, 0.62, 0.66), 0.55),
     pcb=mat("PCB", (0.028, 0.165, 0.080), 0.36),
     steel=mat("Steel", (0.60, 0.62, 0.66), 0.26, 1.0),
     brass=mat("Brass", (0.88, 0.70, 0.30), 0.24, 1.0),
     black=mat("Rubber", (0.045, 0.045, 0.05), 0.62),
     sili=mat("Silicone", (0.09, 0.09, 0.10), 0.50),
     chip=mat("Chip", (0.04, 0.04, 0.048), 0.42),
+    chipA=mat("Chip_A_sim", (0.10, 0.28, 0.16), 0.42),
+    chipB=mat("Chip_B_232", (0.12, 0.20, 0.40), 0.42),
+    chipC=mat("Chip_C_485", (0.38, 0.20, 0.08), 0.42),
     wire=mat("Wire", (0.07, 0.07, 0.08), 0.55),
     term=mat("Terminal", (0.13, 0.14, 0.16), 0.5),
     pin=mat("TermPin", (0.82, 0.80, 0.62), 0.3, 1.0),
-    lg=mat("Lens_G", (0.55, 1.0, 0.60), 0.06, 0, 0.85, (0.15, 1.0, 0.35), 6.0),
-    la=mat("Lens_A", (1.0, 0.72, 0.25), 0.06, 0, 0.85, (1.0, 0.55, 0.10), 6.0),
-    bat=mat("Battery", (0.16, 0.22, 0.30), 0.35, 0.6),
-    dark=mat("Dark", (0.025, 0.027, 0.032), 0.72),
 )
-# STL import creates its own default material at index 0; replace it (append would leave the white one in use)
 shell.data.materials.clear(); shell.data.materials.append(M["shell"])
 lid.data.materials.clear(); lid.data.materials.append(M["shell"])
 pcb.data.materials.clear(); pcb.data.materials.append(M["pcb"])
@@ -172,24 +177,6 @@ def torus(name, dia, tube, m, loc, d=(1, 0, 0)):
     return o
 
 
-def knurled(name, dia, length, m, loc, d=(1, 0, 0), teeth=26, depth=0.30):
-    me = bpy.data.meshes.new(name)
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.collection.objects.link(ob)
-    bm = bmesh.new()
-    n = teeth * 2; r = dia / 2; r2 = r - depth
-    A = [bm.verts.new((0, (r if i % 2 == 0 else r2) * math.cos(2 * math.pi * i / n), (r if i % 2 == 0 else r2) * math.sin(2 * math.pi * i / n))) for i in range(n)]
-    B = [bm.verts.new((length, (r if i % 2 == 0 else r2) * math.cos(2 * math.pi * i / n), (r if i % 2 == 0 else r2) * math.sin(2 * math.pi * i / n))) for i in range(n)]
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((A[i], A[j], B[j], B[i]))
-    bm.faces.new(list(reversed(A))); bm.faces.new(B)
-    bm.normal_update(); bm.to_mesh(me); bm.free()
-    ob.data.materials.append(m)
-    ob.location = Vector(loc); ob.rotation_euler = rot_for(d)
-    return ob
-
-
 def cube(name, c, s, m):
     bpy.ops.mesh.primitive_cube_add(size=1, location=c)
     o = bpy.context.object
@@ -212,36 +199,19 @@ def cable(name, pts, rad=1.3, m=None):
     return ob
 
 
-# ---------------- M12-5 field port (sensor board: 5 pins + 5-core cable) ----------------
-my, mz = opening("H1")["y"], opening("H1")["z"]
-D = (1, 0, 0); LOC = (XOP, my, mz)
-prof = [(0, 0), (0, 8.5), (1.4, 8.5), (1.8, 7.0)]
-t = 1.8
-for i in range(9):
-    prof += [(t + 0.28, 6.45), (t + 0.60, 6.05)]; t += 0.60
-prof += [(t, 6.05), (t, 0)]
-body = revolve("m12_body", prof, M["steel"], D, LOC)
-cut(body, cylr("m12_bore", 5.15, -1.0, t + 0.5, M["black"], D, LOC))
-torus("m12_or", 16.0, 0.55, M["black"], (XOP + 0.55, my, mz))
-cylr("m12_seat", 5.0, 1.0, 1.6, M["black"], D, LOC, seg=40)
-revolve("m12_inner", [(0, 0), (0, 5.2), (8.0, 5.2), (9.0, 3.6), (9.0, 0)],
-        M["black"], (-1, 0, 0), (XIP, my, mz), seg=40)
-revolve("m12_nut", [(0, 0), (0, 7.4), (3.4, 7.4), (3.4, 0)], M["steel"], (-1, 0, 0), (XIP - 0.2, my, mz), seg=6)
+# ---------------- 开孔高亮圈（效果图的主角：5 个孔的位置） ----------------
+for o in L["openings"]:
+    hm = mat("HoleRing_" + o["id"], rgb(o["color"]), 0.35, 0.15, 1.0,
+             emit=tuple(v * 0.5 for v in rgb(o["color"])), es=0.6)
+    dia = o["flangeDia"] + 2.0
+    if o["face"] == "+X":
+        torus("HOLE_" + o["id"], dia, 0.55, hm, (XOP + 0.9, o["y"], o["z"]), (1, 0, 0))
+    elif o["face"] == "-X":
+        torus("HOLE_" + o["id"], dia, 0.55, hm, (XON - 0.9, o["y"], o["z"]), (-1, 0, 0))
+    else:
+        torus("HOLE_" + o["id"], dia, 0.55, hm, (o["x"], YOE + 0.9, o["z"]), (0, 1, 0))
 
-# Sensor board: M12-5 => 5 pins. One field cable jacket (green) matching
-# layout.json mode.cableColor. Conductors are the 5 fan() wires below.
-PINS = 5
-for i in range(PINS):
-    a = 2 * math.pi * i / PINS + math.pi / 2
-    revolve("m12_pin%d" % i, [(0, 0), (0.05, 0.40), (-2.6, 0.40), (-2.6, 0)],
-            M["brass"], D, (XOP + 2.2, my + 3.0 * math.cos(a), mz + 3.0 * math.sin(a)), seg=10)
-# External cable leaves the panel connector OUTWARD. Inside the box only the
-# thin fan() pigtails run to the 5P screw terminal, so the board view stays tidy.
-cm = mat("cable_sensor", (0.10, 0.62, 0.30), 0.6)
-cable("field_cable", [(XOP + 1.0, my, mz), (XOP + 14, my - 3, mz - 8),
-                      (XOP + 26, my - 8, mz - 16)], 2.6, cm)
-
-# ---------------- waterproof Type-C (+X, grouped with M12 field port) ----------------
+# ---------------- 防水 Type-C（+X，与 M12 同列） ----------------
 ty, tz = opening("H2")["y"], opening("H2")["z"]
 D = (1, 0, 0); LOC = (XOP, ty, tz)
 prof = [(0, 0), (0, 9.4), (1.4, 9.4), (1.8, 8.0)]
@@ -254,7 +224,7 @@ cut(tcb, cube("slotC", (XOP + 4.2, ty, tz), (13.0, 8.6, 3.3), M["black"]))
 torus("tc_or", 18.0, 0.6, M["black"], (XOP + 0.55, ty, tz))
 cube("tc_in", (XIP, ty, tz), (12.0, 8.4, 3.1), M["black"])
 
-# ---------------- M12 breather vent (+Y) - correct face ----------------
+# ---------------- 透气阀（+Y） ----------------
 vx, vz = 45.5, 25.0
 D = (0, 1, 0); LOC = (vx, YOE, vz)
 vn = revolve("vent_n", [(0, 0), (0, 7.0), (3.6, 7.0), (3.6, 0)], M["steel"], D, LOC, seg=6)
@@ -263,14 +233,10 @@ revolve("vent_dome", [(3.6, 5.4), (4.1, 5.1), (5.0, 4.2), (5.5, 2.8), (5.6, 0)],
 revolve("vent_bd", [(0, 0), (0, 4.6), (-3.2, 4.6), (-3.2, 0)], M["black"], D, LOC, seg=32)
 torus("vent_or", 12.6, 0.45, M["sili"], (vx, YOE + 0.08, vz), D)
 
-# ---------------- panel-mounted THT LEDs (-X, Z22) ----------------
-# 5mm round LED + threaded holder + silicone O-ring + hex nut. Wires are
-# soldered to through-hole pads on the board: no SMD LED, no light pipe,
-# bigger/brighter lens, O-ring seal, and field-replaceable from outside.
+# ---------------- 面板灯（-X，Z22） ----------------
 def panel_led(hole_id, lens_m, tag, cols):
     o = opening(hole_id)
     y, z = o["y"], o["z"]
-    # bezel / threaded body outside the wall, with a real through bore for the lens
     holder = revolve("pl_holder_" + tag,
                      [(0, 0), (0, 4.7), (2.8, 4.7), (2.8, 3.4), (-2.6, 3.4), (-2.6, 0)],
                      M["steel"], (-1, 0, 0), (XON, y, z), seg=40)
@@ -282,53 +248,45 @@ def panel_led(hole_id, lens_m, tag, cols):
     revolve("pl_lens_" + tag,
             [(0.4, 0), (0.4, 2.5), (1.3, 2.5), (2.3, 1.9), (2.9, 1.0), (3.1, 0)],
             lens_m, (-1, 0, 0), (XON + 0.6, y, z), seg=40)
-    # PCB pads near the -X edge, 2.54 mm pitch; wires climb to the LED rear
     padx = BX0 + 2.5
     n = len(cols)
     for k, col in enumerate(cols):
         off = (k - (n - 1) / 2.0) * 2.54
-        rgb = tuple(int(col[j:j + 2], 16) / 255 for j in (1, 3, 5))
-        wm = mat("pl_wire_%s_%d" % (tag, k), rgb, 0.55)
+        wm = mat("pl_wire_%s_%d" % (tag, k), rgb(col), 0.55)
         cube("pl_pad_%s_%d" % (tag, k), (padx, y + off, BTOP + 0.3), (1.6, 1.6, 0.6), M["pin"])
         cable("pl_wire_%s_%d" % (tag, k),
               [(padx, y + off, BTOP + 0.8), (padx - 1.5, y + off, 14.0),
                (XIN + 2.5, y + off * 0.4, z - 1.0)], 0.45, wm)
 
 
-# Saturated, low-emission lens so the colour survives ACES tone mapping
-# (the old light-pipe material at strength 6.0 rendered white).
-LM = {
-    # v2.1: lower emission to match the 25% default brightness (was 1.2 at 50%).
-    "G": mat("PanelLens_G", (0.08, 0.78, 0.22), 0.25, 0, 1.0, (0.08, 0.78, 0.22), 0.8),
-    "A": mat("PanelLens_A", (1.00, 0.42, 0.05), 0.25, 0, 1.0, (1.00, 0.42, 0.05), 0.8),
-}
-# H3: red/green bicolor (3 pins: common + R + G); H4: amber (2 pins).
-panel_led("H3", LM["G"], "G", ["#e53e3e", "#38a169", "#1a202c"])
-panel_led("H4", LM["A"], "A", ["#dd6b20", "#1a202c"])
+LMG = mat("PanelLens_G", (0.08, 0.78, 0.22), 0.25, 0, 1.0, (0.08, 0.78, 0.22), 0.8)
+LMA = mat("PanelLens_A", (1.00, 0.42, 0.05), 0.25, 0, 1.0, (1.00, 0.42, 0.05), 0.8)
+panel_led("H3", LMG, "G", ["#e53e3e", "#38a169", "#1a202c"])
+panel_led("H4", LMA, "A", ["#dd6b20", "#1a202c"])
 
-# ---------------- board parts ----------------
+# ---------------- 板上公共器件（三版本都贴） ----------------
 def onb(nm, bx, by, w, d, h, m):
-    cube(nm, (BX0 + bx, BY0 + by, BTOP + h / 2), (w, d, h), m)
+    return cube(nm, (BX0 + bx, BY0 + by, BTOP + h / 2), (w, d, h), m)
 
 
-onb("U5_ESP32S3", 34, 6, 25.5, 18, 3.0, M["chip"])
-onb("U7", 44, 52, 5, 4, 1.6, M["chip"])
-onb("U8", 40, 58, 3, 3, 1.4, M["chip"])
-onb("D1", 44, 72, 2.6, 1.6, 0.9, M["chip"])
-# R3/R4：USB 22Ω 串阻，位于 D+/D- 路径
-onb("R3", 47, 30, 1.6, 0.8, 0.6, M["chip"])
-onb("R4", 47, 32, 1.6, 0.8, 0.6, M["chip"])
-onb("SW1", 30, 30, 3, 3, 1.6, M["steel"])
-onb("SW2", 34, 30, 3, 3, 1.6, M["steel"])
-onb("U1_HX711", 47, 22, 10, 4, 1.75, M["chip"])
-onb("U9_LP2985", 49, 17, 3, 3, 1.2, M["chip"])
+def comp(cid, m, h=None):
+    p = next(c for c in L["components"] if c["id"] == cid)
+    x, y = p["boardPos"]
+    w, d, dh = p["size"]
+    onb(cid, x, y, w, d, h or dh, m)
 
-# ---------------- screw terminals on board ----------------
+
+for cid in ["U5", "U7", "U8", "D1", "D2", "SW1", "SW2", "J4"]:
+    comp(cid, M["chip"])
+# 天线朝 −Y 的示意片
+onb("ANT_keepout_hint", 27.94, 8.0, 16.0, 1.0, 0.3, M["chip"])
+
+# ---------------- 共用螺丝端子 J2(5P) / J3(6P) ----------------
 def screw_terminal(name, bx, by, n):
     PITCH = 3.5
     cx, cy = BX0 + bx, BY0 + by
-    L = (n - 1) * PITCH + 3.0; W = 8.0; H = 9.5; base = BTOP
-    cube(name + "_base", (cx, cy, base + H / 2), (W, L, H), M["term"])
+    Lp = (n - 1) * PITCH + 3.0; W = 8.0; H = 9.5; base = BTOP
+    cube(name + "_base", (cx, cy, base + H / 2), (W, Lp, H), M["term"])
     ys = [cy - ((n - 1) * PITCH) / 2 + i * PITCH for i in range(n)]
     for i, y in enumerate(ys):
         cube(name + "_c%d" % i, (cx, y, base + H + 0.4), (W - 1.5, 2.6, 0.8), M["pin"])
@@ -339,25 +297,18 @@ def screw_terminal(name, bx, by, n):
     return ys, cx
 
 
-# Sensor board: dedicated 5P terminal, 5 cores land one-per-pin (no 8P sharing).
-sensor_ys, sensor_x = screw_terminal("T_SENSOR", *terminal("T_SENSOR")["boardPos"], 5)
-usb_ys, usb_x = screw_terminal("T_USBC", *terminal("T_USBC")["boardPos"], 6)
+t2 = terminal("J2"); t3 = terminal("J3")
+j2ys, j2x = screw_terminal("J2", *t2["boardPos"], 5)
+j3ys, j3x = screw_terminal("J3", *t3["boardPos"], 6)
 
 
-def fan(name, ys, x_term, hole_y, cols, entry="+X", pin_ids=None, hole_x=None):
-    """Fan wires from a screw terminal into ONE panel connector's inner rear.
-
-    entry = which face of the terminal the wire leaves (+X / -X).
-    hole_x = X of the connector's inner rear face (default: +X wall inner).
-    """
+def fan(name, ys, x_term, hole_y, cols, ids, entry="+X", hole_x=None):
     hy = BY0 + hole_y
     zc = BTOP + 9.5 - 2.6
-    ids = pin_ids if pin_ids else list(range(len(cols)))
     hx = XIP - 1 if hole_x is None else hole_x
     for k, (i, col) in enumerate(zip(ids, cols)):
         y = ys[i]
-        rgb = tuple(int(col[j:j + 2], 16) / 255 for j in (1, 3, 5))
-        wm = mat("wc_%s_%d" % (name, k), rgb, 0.55)
+        wm = mat("wc_%s_%d" % (name, k), rgb(col), 0.55)
         xt = x_term + (4.0 if entry == "+X" else -4.0)
         near = hx + (4.0 if hx > 50 else -4.0)
         cable("%s_w%d" % (name, k),
@@ -366,16 +317,73 @@ def fan(name, ys, x_term, hole_y, cols, entry="+X", pin_ids=None, hole_x=None):
 
 
 USB_COLORS = ["#e53e3e", "#1a202c", "#48bb78", "#ecc94b", "#ed8936", "#4299e1"]
-# Both panel ports are on +X: wires leave the +X face of both terminals and
-# land on the inner rear of each connector (M12 inner rear ~XIP, Type-C housing
-# is 12 mm deep centred at XIP -> rear face at XIP - 6).
-fan("USB", usb_ys, usb_x, opening("H2")["y"] - BY0, USB_COLORS,
+fan("USB", j3ys, j3x, opening("H2")["y"] - BY0, USB_COLORS, list(range(6)),
     entry="+X", hole_x=XIP - 6)
-# 5-core sensor cable -> dedicated 5P, one core per pin (0..4 = all five pins).
-fan("SENSOR", sensor_ys, sensor_x, opening("H1")["y"] - BY0,
-    ["#e53e3e", "#1a202c", "#38a169", "#f7fafc", "#a0aec0"], pin_ids=[0, 1, 2, 3, 4])
 
-# ---------------- smooth + export GLB ----------------
+# ---------------- 模式专属对象（统一 M_<id>_ 前缀） ----------------
+mode_objs = {"A": [], "B": [], "C": []}
+
+
+def add(ob, mid):
+    mode_objs[mid].append(ob)
+    return ob
+
+
+def m12_port(md):
+    """同一 Ø12.2 孔，针数随版本物理防呆；外部护套线颜色随版本。"""
+    mid = md["id"]
+    tag = "M_" + mid
+    my, mz = opening("H1")["y"], opening("H1")["z"]
+    D = (1, 0, 0); LOC = (XOP, my, mz)
+    prof = [(0, 0), (0, 8.5), (1.4, 8.5), (1.8, 7.0)]
+    t = 1.8
+    for i in range(9):
+        prof += [(t + 0.28, 6.45), (t + 0.60, 6.05)]; t += 0.60
+    prof += [(t, 6.05), (t, 0)]
+    steel = mat(tag + "_steel", (0.60, 0.62, 0.66), 0.26, 1.0)
+    rubber = mat(tag + "_rubber", (0.045, 0.045, 0.05), 0.62)
+    body = add(revolve(tag + "_m12_body", prof, steel, D, LOC), mid)
+    cut(body, cylr(tag + "_m12_bore", 5.15, -1.0, t + 0.5, rubber, D, LOC))
+    add(torus(tag + "_m12_or", 16.0, 0.55, rubber, (XOP + 0.55, my, mz)), mid)
+    add(cylr(tag + "_m12_seat", 5.0, 1.0, 1.6, rubber, D, LOC, seg=40), mid)
+    add(revolve(tag + "_m12_inner",
+                [(0, 0), (0, 5.2), (8.0, 5.2), (9.0, 3.6), (9.0, 0)],
+                rubber, (-1, 0, 0), (XIP, my, mz), seg=40), mid)
+    add(revolve(tag + "_m12_nut",
+                [(0, 0), (0, 7.4), (3.4, 7.4), (3.4, 0)],
+                steel, (-1, 0, 0), (XIP - 0.2, my, mz), seg=6), mid)
+    pins = md["pins"]
+    for i in range(pins):
+        a = 2 * math.pi * i / pins + math.pi / 2
+        add(revolve(tag + "_pin%d" % i,
+                    [(0, 0), (0.05, 0.40), (-2.6, 0.40), (-2.6, 0)],
+                    M["brass"], D, (XOP + 2.2, my + 3.0 * math.cos(a), mz + 3.0 * math.sin(a)), seg=10), mid)
+    cm = mat(tag + "_cable", rgb(md["cableColor"]), 0.6)
+    add(cable(tag + "_field_cable",
+              [(XOP + 1.0, my, mz), (XOP + 14, my - 3, mz - 8),
+               (XOP + 26, my - 8, mz - 16)], 2.6, cm), mid)
+    # 线束：A 全 5 脚；B/C 只接 J2.2–5（J2.1 3V3_A 留空）
+    ids = [p - 1 for p in md["j2Pins"]]
+    cols = md["wireColors"][:len(ids)]
+    fan(tag + "_HARNESS", j2ys, j2x, my - BY0, cols, ids, entry="+X")
+    # 把本模式线束对象也收进模式组
+    for ob in list(bpy.data.objects):
+        if ob.name.startswith(tag + "_HARNESS_w") and ob not in mode_objs[mid]:
+            mode_objs[mid].append(ob)
+
+
+CHIP_MAT = {"A": M["chipA"], "B": M["chipB"], "C": M["chipC"]}
+for md in L["modes"]:
+    mid = md["id"]
+    m12_port(md)
+    for c in L["components"]:
+        if c["variant"] != mid:
+            continue
+        x, y = c["boardPos"]
+        w, d, h = c["size"]
+        add(onb("M_" + mid + "_" + c["id"], x, y, w, d, h, CHIP_MAT[mid]), mid)
+
+# ---------------- 导出 GLB（导出时所有模式均可见，页面按前缀切换） ----------------
 for ob in list(bpy.data.objects):
     if ob.type == "MESH" and ob.data.polygons:
         for pg in ob.data.polygons:
@@ -386,7 +394,7 @@ bpy.ops.export_scene.gltf(filepath=outp, export_format="GLB",
                           export_cameras=False, export_lights=False, export_apply=True)
 print("EXPORTED", outp, os.path.getsize(outp), flush=True)
 
-# preview renders (one per mode)
+# ---------------- 三张预览（A/B/C 各一张，沿用历史文件名） ----------------
 sc = bpy.context.scene
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True
 bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
@@ -421,14 +429,17 @@ cd.lens = 52
 cam.location = (300, 260, 240)
 cam.rotation_euler = (Vector((45, 75, 23)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 
-
-# Single sensor board: no mode visibility switching. Only the lid is hidden so
-# the wiring is visible in the preview.
 lid.hide_render = True
-
 shots = os.path.join(OUT, "renders")
 os.makedirs(shots, exist_ok=True)
-sc.render.filepath = os.path.join(shots, "glb-sensor.png")
-bpy.ops.render.render(write_still=True)
-print("RENDERED sensor", flush=True)
+FILES = {"A": "glb-sensor.png", "B": "glb-rs232.png", "C": "glb-rs485.png"}
+for md in L["modes"]:
+    mid = md["id"]
+    for other, objs in mode_objs.items():
+        for ob in objs:
+            ob.hide_render = (other != mid)
+    sc.render.filepath = os.path.join(shots, FILES[mid])
+    bpy.ops.render.render(write_still=True)
+    print("RENDERED", mid, FILES[mid], flush=True)
+
 print("DONE", flush=True)

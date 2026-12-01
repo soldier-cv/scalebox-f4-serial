@@ -1,11 +1,11 @@
 {
   "meta": {
-    "project": "ScaleBox 传感器版 - 独立 PCB (F4 机械原样)",
-    "revision": "sensor-final",
-    "date": "2026-11-29",
+    "project": "ScaleBox 串口版 - 一块 PCB / 一个 M12 开孔 / 三套互斥贴装 BOM",
+    "revision": "serial-final",
+    "date": "2026-12-01",
     "units": "mm",
-    "base": "F4 传感器版：板框 82×84 R3 + 4×Ø3.2；天线四层禁空、L2 完整 GND；外壳 5 孔；现场端子专用 5P@(60,60)、USB 6P@(60,30)。机械与孔位见 docs/00-方案总纲.md §1。",
-    "note": "板上 HX711 + LP2985(3V3_A) + ESP32-S3 + eFuse + buck（L1=C2997616）；J4 为面板灯 1×5 排针，R10/R11/R12 为 eFuse 配置。M12-5 的 5 芯 E+/E−/S+/S−/屏蔽一芯一位接到专用 5P 端子；Type-C 6P 只 5V 受电+USB CDC。H1 M12 Ø12.2、H2 Type-C Ø16.2、H3/H4 灯 Ø8、H5 透气阀。"
+    "base": "机械沿用 F4：板框 82×84 R3 + 4×Ø3.2 + 天线四层禁空；外壳 5 孔不变。板上 J2 固定 5P（DB125-3.5-5P），三版本共用同一张 Gerber；现场 M12 面板座针数与尾部线束随版本变化。",
+    "note": "A 模拟称重（HX711 + LP2985 3V3_A，M12-5：E+/E−/S+/S−/屏蔽）；B RS232（MAX3232，M12-4：TX/RX/GND/屏蔽）；C RS485（MAX13487E 5V 供电 + RO 分压 + SM712，M12-4：A/B/GND/屏蔽）。互斥贴装，未贴器件 DNP；不给外部设备供电，只有 USB-C 5V 受电。器件坐标为 live PCB 实测中心（mil→mm）。"
   },
   "box": {
     "size": [91.117, 151.397, 55.2],
@@ -35,12 +35,12 @@
       [79.31, 113.7]
     ],
     "mountHoleDia": 3.2,
-    "antenna": { "pos": [30.56, 39.7], "dir": "-Y", "keepoutMm": 10 }
+    "antenna": { "pos": [31.94, 51.48], "dir": "-Y", "keepoutMm": 10 }
   },
   "openings": [
     {
       "id": "H1",
-      "name": "M12-5 A码现场口（固定装 5 芯传感器线）",
+      "name": "现场口：一个 M12 孔（A 版 M12-5 / B·C 版 M12-4，物理防呆）",
       "face": "+X",
       "y": 100.0,
       "z": 22.0,
@@ -51,7 +51,7 @@
     },
     {
       "id": "H2",
-      "name": "防水 Type-C 6P（带盖）",
+      "name": "防水 Type-C 6P（带盖，只 5V 受电 + USB CDC）",
       "face": "+X",
       "y": 64.0,
       "z": 22.0,
@@ -94,91 +94,127 @@
       "color": "#718096"
     }
   ],
-  "connector": {
-    "type": "M12-5 A 码",
-    "pins": 5,
-    "holeDia": 12.2,
-    "ip": "IP67",
-    "cable": "5 芯传感器线 E+/E−/S+/S−/屏蔽",
-    "why": "工业传感器标准，O 圈+锁紧螺母，5 芯带屏蔽线材现货多；与 RS 版共用同一 Ø12.2 孔"
-  },
   "terminals": [
     {
-      "id": "T_SENSOR",
-      "name": "传感器端子 5P · 竖排螺丝端子（专用，5 芯一芯一位）",
-      "boardPos": [60.0, 60.0],
+      "id": "J2",
+      "name": "板上现场端子 5P（三版本共用，DB125-3.5-5P）",
+      "boardPos": [71.63, 55.88],
       "pins": 5,
       "pitch": 3.5,
       "entry": "+X",
       "holeId": "H1",
-      "lcsc": "C3646874 (DB125-3.5-5P-GN-S)"
+      "lcsc": "C3646874"
     },
     {
-      "id": "T_USBC",
-      "name": "USB-C 6P · 竖排螺丝端子（+X 同列）",
-      "boardPos": [60.0, 30.0],
+      "id": "J3",
+      "name": "USB-C 尾线端子 6P（KF127S，+X 同列）",
+      "boardPos": [70.1, 29.21],
       "pins": 6,
       "pitch": 3.5,
       "entry": "+X",
-      "holeId": "H2"
+      "holeId": "H2",
+      "lcsc": "C2974907"
     }
   ],
   "components": [
-    { "id": "U5", "name": "ESP32-S3-MINI-1", "boardPos": [34, 6], "size": [25.5, 18, 3.0] },
-    { "id": "U1", "name": "HX711", "boardPos": [47, 22], "size": [10, 4, 1.75], "variant": "sensor" },
-    { "id": "U9", "name": "LP2985-3.3 (3V3_A)", "boardPos": [49, 17], "size": [3, 3, 1.2], "variant": "sensor" },
-    { "id": "U7", "name": "SGM2521 eFuse", "boardPos": [44, 52], "size": [5, 4, 1.6] },
-    { "id": "U8", "name": "TPS563201 buck", "boardPos": [40, 58], "size": [3, 3, 1.4] },
-    { "id": "D1", "name": "TVS VBUS", "boardPos": [44, 72], "size": [2.6, 1.6, 0.9] },
-    { "id": "R3", "name": "USB D+ 22Ω", "boardPos": [47, 30], "size": [1.6, 0.8, 0.6] },
-    { "id": "R4", "name": "USB D− 22Ω", "boardPos": [47, 32], "size": [1.6, 0.8, 0.6] },
-    { "id": "SW1", "name": "RESET", "boardPos": [30, 30], "size": [3, 3, 1.6] },
-    { "id": "SW2", "name": "BOOT", "boardPos": [34, 30], "size": [3, 3, 1.6] }
+    { "id": "U5", "name": "ESP32-S3-MINI-1-N4R2", "boardPos": [27.94, 17.78], "size": [25.5, 18, 3.0], "variant": "common" },
+    { "id": "U7", "name": "SGM2521 eFuse", "boardPos": [52.07, 17.78], "size": [5, 4, 1.6], "variant": "common" },
+    { "id": "U8", "name": "TPS563201 buck", "boardPos": [44.45, 17.78], "size": [3, 3, 1.4], "variant": "common" },
+    { "id": "D1", "name": "SMF5.0A VBUS TVS", "boardPos": [61.34, 22.35], "size": [2.6, 1.6, 0.9], "variant": "common" },
+    { "id": "D2", "name": "USBLC6-2SC6", "boardPos": [66.04, 21.84], "size": [2.9, 1.7, 1.0], "variant": "common" },
+    { "id": "SW1", "name": "RESET", "boardPos": [15.23, 10.06], "size": [3, 3, 1.6], "variant": "common" },
+    { "id": "SW2", "name": "BOOT", "boardPos": [40.65, 23.03], "size": [3, 3, 1.6], "variant": "common" },
+    { "id": "J4", "name": "面板灯 1×5 排针", "boardPos": [7.62, 66.04], "size": [12.7, 2.54, 2.5], "variant": "common" },
+    { "id": "U1", "name": "HX711（仅 A 贴）", "boardPos": [57.15, 44.45], "size": [10, 4, 1.75], "variant": "A" },
+    { "id": "U9", "name": "LP2985-3.3 3V3_A（仅 A 贴）", "boardPos": [46.99, 52.07], "size": [3, 3, 1.2], "variant": "A" },
+    { "id": "U10", "name": "MAX3232ECSE+T（仅 B 贴）", "boardPos": [62.23, 69.85], "size": [10, 4, 1.75], "variant": "B" },
+    { "id": "U11", "name": "MAX13487EESA+T（仅 C 贴）", "boardPos": [73.66, 67.31], "size": [5, 4, 1.75], "variant": "C" },
+    { "id": "D3", "name": "SM712 A/B TVS（仅 C 贴）", "boardPos": [59.69, 57.15], "size": [2.9, 1.7, 1.0], "variant": "C" },
+    { "id": "R26", "name": "RO 分压上臂 2.2k（仅 C 贴）", "boardPos": [68.58, 64.81], "size": [1.6, 0.8, 0.6], "variant": "C" },
+    { "id": "R27", "name": "RO 分压下臂 3.3k（仅 C 贴）", "boardPos": [67.31, 61.72], "size": [1.6, 0.8, 0.6], "variant": "C" },
+    { "id": "C12", "name": "MAX3232 电荷泵 C1P（仅 B 贴）", "boardPos": [54.39, 67.2], "size": [1.6, 0.8, 0.6], "variant": "B" },
+    { "id": "C13", "name": "MAX3232 电荷泵 C2P（仅 B 贴）", "boardPos": [61.8, 63.51], "size": [1.6, 0.8, 0.6], "variant": "B" },
+    { "id": "C14", "name": "MAX3232 VPLUS（仅 B 贴）", "boardPos": [59.26, 63.51], "size": [1.6, 0.8, 0.6], "variant": "B" },
+    { "id": "C15", "name": "MAX3232 VMINUS（仅 B 贴）", "boardPos": [64.34, 63.51], "size": [1.6, 0.8, 0.6], "variant": "B" },
+    { "id": "C16", "name": "MAX3232 VCC 去耦（仅 B 贴）", "boardPos": [57.99, 76.19], "size": [1.6, 0.8, 0.6], "variant": "B" },
+    { "id": "C17", "name": "MAX13487E VCC 去耦（仅 C 贴）", "boardPos": [68.53, 70.01], "size": [1.6, 0.8, 0.6], "variant": "C" }
   ],
-  "mode": {
-    "id": "sensor",
-    "label": "传感器版",
-    "desc": "传感器板独立 PCB：贴 HX711 + LP2985(3V3_A)，不贴 MAX3232/SP3485。M12-5 固定插 5 芯传感器线（E+/E−/S+/S−/屏蔽），一芯一位接专用 5P 端子。",
-    "cableColor": "#2f855a",
-    "cableName": "5 芯传感器线",
-    "pinList": ["E+", "E−", "S+", "S−", "屏蔽"]
-  },
+  "modes": [
+    {
+      "id": "A",
+      "label": "A 模拟传感器",
+      "connector": "M12-5 A 码（IP67）",
+      "pins": 5,
+      "pinList": ["E+", "E−", "S+", "S−", "屏蔽"],
+      "cableName": "5 芯屏蔽传感器线",
+      "cableColor": "#2f855a",
+      "populated": "HX711 + LP2985(3V3_A) + RC 输入",
+      "dnp": "MAX3232 / MAX13487E / SM712 / RS232·RS485 外围全部不贴",
+      "desc": "同一张 PCB 贴模拟前端；M12-5 的 5 芯经版本线束一芯一位接板上共用 5P 端子 J2（1=E+、2=E−、3=S+、4=S−、5=屏蔽）。",
+      "j2Pins": [1, 2, 3, 4, 5],
+      "wireColors": ["#e53e3e", "#1a202c", "#38a169", "#f7fafc", "#a0aec0"]
+    },
+    {
+      "id": "B",
+      "label": "B RS232",
+      "connector": "M12-4 A 码（IP67）",
+      "pins": 4,
+      "pinList": ["TX", "RX", "GND", "屏蔽"],
+      "cableName": "4 芯屏蔽串口线",
+      "cableColor": "#3182ce",
+      "populated": "MAX3232ECSE+T + 5×100nF 电荷泵/去耦",
+      "dnp": "HX711 / LP2985(3V3_A) / 模拟前端 / RS485 收发与保护全部不贴",
+      "desc": "板上只贴 MAX3232，3 线 TX/RX/GND 无握手、无对外供电；M12-4 线束接 J2.2/3/4/5，J2.1（3V3_A）留空。",
+      "j2Pins": [2, 3, 4, 5],
+      "wireColors": ["#1a202c", "#e53e3e", "#38a169", "#a0aec0"]
+    },
+    {
+      "id": "C",
+      "label": "C RS485",
+      "connector": "M12-4 A 码（IP67）",
+      "pins": 4,
+      "pinList": ["A", "B", "GND", "屏蔽"],
+      "cableName": "4 芯屏蔽总线线",
+      "cableColor": "#dd6b20",
+      "populated": "MAX13487EESA+T(5V) + RO 分压 R26/R27 + SM712",
+      "dnp": "HX711 / LP2985(3V3_A) / 模拟前端 / MAX3232 全部不贴",
+      "desc": "板上只贴自动方向 RS485 收发器（5V 供电，RO 经 2.2k/3.3k 分压进 IO7）；M12-4 线束接 J2.2/3/4/5，J2.1 留空。120Ω 终端与失效偏置默认 DNP。",
+      "j2Pins": [2, 3, 4, 5],
+      "wireColors": ["#1a202c", "#38a169", "#f7fafc", "#a0aec0"]
+    }
+  ],
   "wireGroups": [
     {
       "id": "W_USB",
-      "name": "USB 6 芯 → T_USBC",
+      "name": "USB 6 芯 → J3",
       "hole": [90.82, 64.0, 22.0],
-      "terminalId": "T_USBC",
+      "terminalId": "J3",
       "entry": "+X",
       "colors": ["#e53e3e", "#1a202c", "#48bb78", "#ecc94b", "#ed8936", "#4299e1"]
     },
-    {
-      "id": "W_SENSOR",
-      "name": "传感器 5 芯 → T_SENSOR（一芯一位）",
-      "hole": [90.82, 100.0, 22.0],
-      "terminalId": "T_SENSOR",
-      "entry": "+X",
-      "colors": ["#e53e3e", "#1a202c", "#38a169", "#f7fafc", "#a0aec0"]
-    }
+    { "id": "W_A", "name": "A：5 芯 → J2.1–5", "hole": [90.82, 100.0, 22.0], "terminalId": "J2", "entry": "+X" },
+    { "id": "W_B", "name": "B：4 芯 → J2.2–5", "hole": [90.82, 100.0, 22.0], "terminalId": "J2", "entry": "+X" },
+    { "id": "W_C", "name": "C：4 芯 → J2.2–5", "hole": [90.82, 100.0, 22.0], "terminalId": "J2", "entry": "+X" }
   ],
   "waterproof": {
-    "target": "约 IP67（非更高）",
+    "target": "目标 IP65（F4 基线做法）",
     "measures": [
-      "M12-5 插座 O 圈 + 六角螺母压紧；未插时上防尘盖",
-      "Type-C 用带盖防水型",
-      "+Y 保留 M12 防水透气阀，避免温度循环凝露",
-      "孔位避开机壳实心角块（Y33…118 为可开孔带）",
+      "M12 插座 O 圈 + 六角螺母压紧；未插时上防尘盖",
+      "H1 三版本共用同一 Ø12.2 孔，只换面板座针数与线束，不另开孔",
+      "Type-C 用带盖防水型；H3/H4 灯座 O 圈螺母；+Y 保留透气阀防凝露",
+      "孔位落在 Y33…118 可开孔带，避开机壳实心角块",
       "后续板级三防漆：连接器焊点与天线区遮蔽"
     ]
   },
   "checks": {
     "holeCount": 5,
-    "holeList": "H1 M12-5 Ø12.2 @+X Y100 Z22 / H2 TypeC Ø16.2 @+X Y64 Z22 / H3 LED Ø8 @-X Y52 Z22 / H4 LED Ø8 @-X Y98 Z22 / H5 vent Ø12.2 @+Y X45.5 Z25",
-    "boardUnchanged": true,
-    "enclosureUnchanged": true,
-    "sensorTerminalIsDedicated5P": true,
-    "wires5to5P": "5 芯 E+/E−/S+/S−/屏蔽 一芯一位 → 5P 端子 1–5，无针脚重合",
-    "shellHoleCommon": "传感器版与 RS 版共用同一 Ø12.2 孔，只装 M12-5 或 M12-8 插座；不多开孔",
-    "verdict": "两版分板；传感器版用专用 5P 端子、H1 固定 M12-5；板框/柱孔/天线禁空/5孔/器件位置全部不变"
+    "holeList": "H1 M12 Ø12.2 @+X Y100 Z22 / H2 TypeC Ø16.2 @+X Y64 Z22 / H3 LED Ø8 @-X Y52 Z22 / H4 LED Ø8 @-X Y98 Z22 / H5 vent Ø12.2 @+Y X45.5 Z25",
+    "oneM12Hole": true,
+    "terminalShared5P": true,
+    "threeVariants": ["A 模拟传感器", "B RS232", "C RS485"],
+    "boardGerberShared": true,
+    "noExternalPower": true,
+    "componentCenters": "live PCB 实测中心（mil÷39.3701→mm），非示意值",
+    "verdict": "串口版效果图：5 孔机械不变，一个 M12 孔覆盖三套贴装；A 用 M12-5 接 J2 全 5 脚，B/C 用 M12-4 接 J2.2–5（J2.1 留空），互斥贴装不打架"
   }
 }
