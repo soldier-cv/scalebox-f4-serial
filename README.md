@@ -21,9 +21,9 @@
 |:--|:--|
 | 原理图 | 55 器件 / 46 网络；`sch drc` **0 violation**（passed） |
 | PCB | 4 层、板框 82×84 R3、4×Ø3.2 + 安装孔禁布区、天线 Multi 层禁空；布线与 4 层 GND 铺铜完成 |
-| DRC | **passed=true，0 violation**（save → reload → 新鲜回读，2026-12-01 复核无变化） |
-| DFM | ERROR=1（S_NEG 一个过孔距 U10.12 焊盘 5.6mil vs 6mil）、WARN=90；**投板前需决定挪孔或白名单**，见总纲 §9.2 |
-| 审板 | 功能脚逐脚对手册通过（总纲 §9.3）；首版已知项/未覆盖项见总纲 §9 |
+| DRC | **passed=true，0 violation**（挪孔后 `pour-rebuild → save → reload → DRC` 新鲜回读） |
+| DFM | **ERROR=0 / WARN=90**（原 S_NEG 过孔间距 ERROR 已下移 39mil 消除，net-path 验证 PASS，Gerber 已重导），见总纲 §9.2 |
+| 审板 | 功能脚逐脚对手册通过（总纲 §9.3）；已知项/未覆盖项见总纲 §9 |
 | 制造文件 | Gerber ZIP + 贴片坐标 CSV + A/B/C 三套 BOM CSV 已导出 |
 | 盒子开孔效果图 | **已重建**：单文件 HTML（A/B/C 三模式）+ 3 张预览，见 `design/effect/README.md`；浏览器验证通过 |
 | 待实物验证 | 真实秤读帧、RS232/RS485 回环、电源纹波、IP65 喷淋、灯语 |
