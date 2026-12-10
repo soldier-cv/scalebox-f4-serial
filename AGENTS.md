@@ -2,6 +2,7 @@
 
 技能入口：先读 `skill-ops`，再读 `dev-commons`；本仓为硬件（PCB）项目，无类型技能（见 skill-ops 路由表；技能包 github.com/soldier-cv/skills）。
 提交钩子：clone 后执行 `git config core.hooksPath .githooks`（中文提交说明由 commit-msg 钩子检查）。
+开工先拉取：每次接受新的开发任务，开工先 `git fetch && git pull --ff-only origin main`（本仓默认分支 main），确认本地不落后远端，并看有没有别人未提交的改动。
 
 > 60 kg 商业台秤采数盒的 **4 层 PCB · 串口版**：模拟传感器 / RS232 / RS485 三种贴装版本 + USB-C / BLE。一块 PCB、一个 M12 现场开孔、三套 BOM（A 模拟传感器 / B RS232 / C RS485，互斥贴装）。
 > 所有 PCB 操作都通过本地 `easyeda` CLI + `easyeda-agent` 技能完成。
